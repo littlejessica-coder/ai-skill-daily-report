@@ -1,0 +1,27 @@
+version: "3.9"
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: skillreport
+      POSTGRES_PASSWORD: skillreport
+      POSTGRES_DB: skillreport
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  app:
+    build: .
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: postgresql://skillreport:skillreport@db:5432/skillreport
+    volumes:
+      - ./reports:/app/reports
+    command: python -m pipeline.scheduler --schedule
+
+volumes:
+  pgdata:

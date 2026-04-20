@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "skill-report": {
+      "command": "python",
+      "args": ["-m", "skill_report.mcp_server"],
+      "cwd": "${workspaceRoot}",
+      "env": {
+        "DATABASE_URL": "sqlite:///./skillreport.db"
+      }
+    }
+  }
+}

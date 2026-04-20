@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Skill 日报 — {{ date }}</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2d3147;
+      --accent: #6c63ff;
+      --text: #e2e8f0;
+      --muted: #8892a4;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; padding: 2rem; }
+    header { margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1rem; }
+    header h1 { font-size: 1.6rem; color: var(--accent); }
+    header .meta { color: var(--muted); font-size: 0.85rem; margin-top: 0.4rem; }
+    .baseline-banner {
+      background: #2d2408; border: 1px solid #7a5c00; border-radius: 8px;
+      padding: 0.75rem 1rem; margin-bottom: 1.5rem; color: #ffd666;
+    }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 1.25rem;
+    }
+    .card h2 { font-size: 1rem; color: var(--muted); margin-bottom: 1rem; text-transform: uppercase; letter-spacing: 0.05em; }
+    .chart-box { width: 100%; height: 320px; }
+    .chart-box-tall { width: 100%; height: 480px; }
+    .stat-row { display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-row .label { color: var(--muted); }
+    .stat-row .val { font-weight: 600; }
+    footer { margin-top: 2rem; color: var(--muted); font-size: 0.75rem; text-align: center; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>AI Skill 日报 · {{ date }}</h1>
+  <div class="meta">
+    生成于 {{ generated_at }} &nbsp;·&nbsp;
+    数据来源：ClawHub · skills.sh · LobeHub · SkillsMP · agentskill.sh · AI Skill Market
+  </div>
+</header>
+
+{% if is_baseline %}
+<div class="baseline-banner">
+  ⚠️ 数据初始化日（基线）— 今日数据作为基准，不计入新增统计。明日起生成正式日报。
+</div>
+{% endif %}
+
+<!-- Summary stats -->
+<div class="grid" style="margin-bottom: 1.5rem;">
+  <div class="card">
+    <h2>今日汇总</h2>
+    <div class="stat-row"><span class="label">全平台新增 Skill</span><span class="val">{{ total_new_skills }}</span></div>
+    {% for platform, count in platform_breakdown.items() %}
+    <div class="stat-row"><span class="label">{{ platform }}</span><span class="val">+{{ count }}</span></div>
+    {% endfor %}
+  </div>
+
+  <!-- Module 1: New skills per platform bar chart -->
+  <div class="card">
+    <h2>各平台新增 Skill 数</h2>
+    <div id="chart-platform-new" class="chart-box"></div>
+  </div>
+</div>
+
+<!-- Module 2: Top 50 skills horizontal bar -->
+<div class="card" style="margin-bottom: 1.5rem;">
+  <h2>跨平台热度 Top {{ top50 | length }}</h2>
+  <div id="chart-top50" class="chart-box-tall"></div>
+</div>
+
+<footer>
+  数据来源已标注各原始平台 &nbsp;·&nbsp; SkillReportBot/1.0 &nbsp;·&nbsp; {{ date }}
+</footer>
+
+<script>
+(function () {
+  // ---- Module 1: Platform new skills bar chart ----
+  const platformData = {{ platform_breakdown | tojson }};
+  const platformNames = Object.keys(platformData);
+  const platformCounts = Object.values(platformData);
+
+  const chart1 = echarts.init(document.getElementById('chart-platform-new'), 'dark');
+  chart1.setOption({
+    backgroundColor: 'transparent',
+    tooltip: { trigger: 'axis' },
+    xAxis: { type: 'category', data: platformNames, axisLabel: { color: '#8892a4' } },
+    yAxis: { type: 'value', axisLabel: { color: '#8892a4' } },
+    series: [{
+      type: 'bar',
+      data: platformCounts,
+      itemStyle: { color: '#6c63ff', borderRadius: [4, 4, 0, 0] },
+      label: { show: true, position: 'top', color: '#e2e8f0' },
+    }],
+    grid: { left: '5%', right: '5%', bottom: '10%', top: '10%', containLabel: true },
+  });
+
+  // ---- Module 2: Top 50 horizontal bar chart ----
+  const top50 = {{ top50 | tojson }};
+  const top50Names = top50.map(s => s.name);
+  const top50Scores = top50.map(s => s.normalized_score != null ? parseFloat(s.normalized_score.toFixed(1)) : 0);
+
+  const chart2 = echarts.init(document.getElementById('chart-top50'), 'dark');
+  chart2.setOption({
+    backgroundColor: 'transparent',
+    tooltip: {
+      trigger: 'axis',
+      formatter: (params) => {
+        const d = top50[params[0].dataIndex];
+        return `<b>${d.name}</b><br/>Author: ${d.author || '-'}<br/>Score: ${params[0].value}<br/>Platform: ${d.platform || '-'}`;
+      },
+    },
+    xAxis: { type: 'value', max: 100, axisLabel: { color: '#8892a4' } },
+    yAxis: {
+      type: 'category',
+      data: top50Names,
+      inverse: true,
+      axisLabel: { color: '#e2e8f0', fontSize: 11 },
+    },
+    series: [{
+      type: 'bar',
+      data: top50Scores,
+      itemStyle: {
+        color: (p) => {
+          const v = p.value;
+          if (v >= 80) return '#6c63ff';
+          if (v >= 50) return '#4ecdc4';
+          return '#44475a';
+        },
+        borderRadius: [0, 4, 4, 0],
+      },
+    }],
+    grid: { left: '20%', right: '5%', bottom: '5%', top: '3%', containLabel: false },
+  });
+
+  window.addEventListener('resize', () => { chart1.resize(); chart2.resize(); });
+})();
+</script>
+</body>
+</html>

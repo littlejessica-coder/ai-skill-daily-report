@@ -1,0 +1,18 @@
+httpx>=0.27.0
+beautifulsoup4>=4.12.0
+lxml>=5.0.0
+sqlalchemy>=2.0.0
+alembic>=1.13.0
+python-dotenv>=1.0.0
+schedule>=1.2.0
+jinja2>=3.1.0
+loguru>=0.7.0
+pytest>=8.0.0
+pytest-httpx>=0.30.0
+ruff>=0.4.0
+
+# MCP server (for agent skill integration)
+mcp>=1.0.0
+
+# Optional: semantic dedup (uncomment to enable)
+# sentence-transformers>=3.0.0
